@@ -1,0 +1,211 @@
+name: Myra APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+      - name: Sign key
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Myra"
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add debug.keystore
+            git commit -m key
+            git push
+          fi
+      - name: Code
+        run: |
+          mkdir -p app/src/main/java/com/azam/myra app/src/main/assets
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'com.azam.myra'
+            compileSdk 35
+            defaultConfig { applicationId 'com.azam.myra'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+            signingConfigs { debug {
+              storeFile rootProject.file('debug.keystore')
+              storePassword 'android'
+              keyAlias 'androiddebugkey'
+              keyPassword 'android'
+            } }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <queries>
+              <intent><action android:name="android.speech.RecognitionService"/></intent>
+              <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+            </queries>
+            <application android:label="Myra" android:theme="@android:style/Theme.Black.NoTitleBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/azam/myra/MainActivity.java <<'EOF'
+          package com.azam.myra;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.content.Intent;
+          import android.speech.*;
+          import android.speech.tts.*;
+          import android.webkit.*;
+          import java.util.*;
+          import java.net.*;
+          import java.io.*;
+          import org.json.*;
+
+          public class MainActivity extends Activity {
+            WebView web; SpeechRecognizer ear; TextToSpeech voice;
+            boolean on = false; int miss = 0;
+
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.addJavascriptInterface(this, "M");
+              web.loadUrl("file:///android_asset/index.html");
+              setContentView(web);
+              requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1);
+              voice = new TextToSpeech(this, s -> voice.setLanguage(new Locale("hi", "IN")));
+              voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                public void onStart(String id) {}
+                public void onError(String id) {}
+                public void onDone(String id) { runOnUiThread(() -> { if (on) listen(); else js("state('Ready')"); }); }
+              });
+              ear = SpeechRecognizer.createSpeechRecognizer(this);
+              ear.setRecognitionListener(new RecognitionListener() {
+                public void onResults(Bundle r) {
+                  ArrayList<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                  if (l == null || l.isEmpty()) { onError(0); return; }
+                  miss = 0; js("state('Soch rahi hoon...')"); think(l.get(0));
+                }
+                public void onError(int e) {
+                  if (on && ++miss < 3) web.postDelayed(() -> { if (on) listen(); }, 500);
+                  else { on = false; js("state('Mic band. Error " + e + "')"); }
+                }
+                public void onReadyForSpeech(Bundle p) { js("state('Boliye...')"); }
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float v) {}
+                public void onBufferReceived(byte[] x) {}
+                public void onEndOfSpeech() {}
+                public void onPartialResults(Bundle p) {}
+                public void onEvent(int t, Bundle p) {}
+              });
+            }
+
+            void js(String s) { runOnUiThread(() -> web.evaluateJavascript(s, null)); }
+
+            void listen() {
+              Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+              ear.startListening(i);
+            }
+
+            @JavascriptInterface public void mic() {
+              runOnUiThread(() -> {
+                on = !on; miss = 0;
+                if (on) { voice.stop(); listen(); }
+                else { ear.cancel(); voice.stop(); js("state('Ready')"); }
+              });
+            }
+
+            @JavascriptInterface public void key(String k) {
+              getPreferences(0).edit().putString("key", k.trim()).apply();
+            }
+
+            void think(String q) {
+              new Thread(() -> {
+                String a, mood = "khush";
+                try {
+                  URL u = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+                  HttpURLConnection c = (HttpURLConnection) u.openConnection();
+                  c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setDoOutput(true);
+                  c.setRequestProperty("Content-Type", "application/json");
+                  c.setRequestProperty("x-goog-api-key", getPreferences(0).getString("key", ""));
+                  String rule = "Tum Myra ho, Azam ki sahayak. Roman akshar mein aasan gaon-ghar wali Hindi mein chhota jawab do. Abhi tum phone ka koi kaam nahi kar sakti, kabhi mat kaho ki kar diya. Pakka na pata ho to saaf kaho. Jawab ke shuru mein user ke andaaz se [khush], [naraz] ya [pyar] likho.";
+                  JSONObject d = new JSONObject()
+                    .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", rule))))
+                    .put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", q)))));
+                  c.getOutputStream().write(d.toString().getBytes("UTF-8"));
+                  int code = c.getResponseCode();
+                  if (code != 200) a = "Jawab nahi aaya. Error " + code + ". Settings mein chaabi dekho.";
+                  else {
+                    String body = new Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A").next();
+                    a = new JSONObject(body).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
+                  }
+                } catch (Exception e) { a = "Net ya server mein dikkat hai."; }
+                for (String m : new String[]{"khush", "naraz", "pyar"})
+                  if (a.contains("[" + m + "]")) { mood = m; a = a.replace("[" + m + "]", "").trim(); }
+                final String out = a;
+                js("say(" + JSONObject.quote(out) + ",'" + mood + "')");
+                runOnUiThread(() -> voice.speak(out, TextToSpeech.QUEUE_FLUSH, null, "a"));
+              }).start();
+            }
+
+            protected void onStop() { super.onStop(); on = false; ear.cancel(); voice.stop(); }
+          }
+          EOF
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>
+          body{margin:0;height:100vh;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:#fff;font:15px sans-serif;background:radial-gradient(circle at 0 30%,#3b0a8f88,transparent 45%),#05041a}
+          button{color:#fff;background:#0c0d38;border:1px solid #3d6bff;border-radius:16px;box-shadow:0 0 12px #3d6bff99;font:inherit}
+          h1{margin:0;font:italic bold 42px serif;color:#8fd6ff}
+          .row{display:flex;gap:8px;width:100%;align-items:center;justify-content:center}
+          #h{width:90%;max-height:120px;overflow:auto;padding:12px;border:2px solid #39a0ff;border-radius:24px;color:#8fe9ff;font-size:18px}
+          #m{width:160px;height:160px;border-radius:50%;border:5px solid #9fd8ff;font-size:64px}
+          i{width:3px;background:#b56cff}.on i{animation:w .45s infinite alternate}
+          @keyframes w{to{transform:scaleY(.25)}}
+          #heart{font-size:30px;color:#35e07a;display:inline-block;animation:b 1.5s infinite}
+          @keyframes b{15%{transform:scale(1.35)}30%{transform:scale(1)}}
+          .c button{flex:1;height:80px}
+          #box{display:none;position:fixed;inset:0;background:#05041a;padding:30px}
+          input{width:90%;font-size:18px;padding:10px;margin:14px 0}
+          </style>
+          <div><h1>Myra</h1>Your Personal AI Assistant<div id="t"></div></div>
+          <div id="h">Assalamu Alaikum, Boss<br>Main aapki kya madad karun?</div>
+          <div class="row"><span class="row w"></span><button id="m" onclick="M.mic()">🎤</button><span class="row w"></span></div>
+          <div id="s">Mic dabaiye</div>
+          <div class="row c"><button onclick="state('Jaldi aayega')">📖<br>Padhai</button><button><span id="heart">♥</span><br>Mood</button><button onclick="state('Jaldi aayega')">📝<br>Journal</button></div>
+          <div class="row c"><button onclick="location.reload()">🏠<br>Home</button><button onclick="state('Jaldi aayega')">🧠<br>Memory</button><button onclick="box.style.display='block'">⚙<br>Settings</button></div>
+          <div id="box">Gemini API chaabi<br><input id="k" type="password"><br><button onclick="M.key(k.value);box.style.display='none'">Save karo</button></div>
+          <script>
+          document.querySelectorAll(".w").forEach(w=>{w.style.width="60px";[10,25,45,18,55,30,12].forEach(x=>{const i=document.createElement("i");i.style.height=x+"px";i.style.animationDelay=x/100+"s";w.append(i)})});
+          function state(x){s.textContent=x;document.body.className=/Boliye|Soch/.test(x)?"on":""}
+          function say(a,m){h.textContent=a;heart.style.color={khush:"#35e07a",naraz:"#ff4d4d",pyar:"#ff5fc4"}[m];document.body.className="on";s.textContent="Bol rahi hoon..."}
+          function clock(){t.textContent=new Date().toLocaleString("en-IN",{weekday:"long",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}
+          clock();setInterval(clock,1000);
+          </script>
+          EOF
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Myra-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
