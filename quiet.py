@@ -31,7 +31,7 @@ void listen() {
         }
         double level = Math.sqrt(sum / (n / 2));
         low = Math.min(low, level);
-        if (level > Math.max(500, low * 3)) { loud++; quiet = 0; } else quiet++;
+        if (level > Math.max(120, low * 2)) { loud++; quiet = 0; } else quiet++;
         if (loud >= 3 && quiet >= 15) break;
         if (loud < 3 && k >= 80) break;
       }
