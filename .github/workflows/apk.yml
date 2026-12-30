@@ -204,7 +204,8 @@ jobs:
           clock();setInterval(clock,1000);
           </script>
           EOF
-      - run: gradle assembleDebug --no-daemon
+      - run: python3 quiet.py && gradle assembleDebug --no-daemon
+      
       - uses: actions/upload-artifact@v6
         with:
           name: Myra-APK
