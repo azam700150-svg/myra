@@ -248,3 +248,45 @@ c = open(p).read()
 badlo("String key(String t) {", "String skel(String t) {")
 badlo("out.add(key(w));", "out.add(skel(w));")
 open(p, "w").write(c)
+c = open(p).read()
+badlo("void think(String q) {", r'''volatile boolean asleep = false;
+
+boolean hands() { return getPreferences(0).getBoolean("hands", false); }
+
+@JavascriptInterface public void setHands(boolean v) {
+  getPreferences(0).edit().putBoolean("hands", v).apply();
+  runOnUiThread(() -> {
+    on = v; asleep = v; miss = 0; turn++; voice.stop();
+    if (v) { getWindow().addFlags(128); listen(); }
+    else { getWindow().clearFlags(128); js("state('Ready')"); }
+  });
+}
+
+protected void onResume() {
+  super.onResume();
+  if (!hands()) return;
+  getWindow().addFlags(128);
+  web.postDelayed(() -> {
+    if (!on && !CallReceiver.ringing) { on = true; asleep = true; miss = 0; listen(); }
+  }, 1500);
+}
+
+void think(String q) {''')
+badlo("String command(String a) {", r'''String command(String a) {
+  if (asleep && !CallReceiver.ringing) {
+    if (a.contains("[wake]")) { asleep = false; return "Ji Boss, boliye"; }
+    if (a.startsWith("Jawab nahi") || a.startsWith("Net ya")) { on = false; return a; }
+    return "";
+  }''')
+badlo("JSONObject d = new JSONObject()", 'if (asleep && !CallReceiver.ringing) rule = "Audio suno. Sirf tab [wake] likho jab saaf bola gaya ho: hello Myra, hey Myra, hai Myra, wake up Myra, ya assalamu alaikum Myra. Baaki har baat, shor ya sirf Myra naam par [none] likho."; JSONObject d = new JSONObject()')
+badlo("final String out = command(a);", '''final String out = command(a);
+      if (out.isEmpty()) { runOnUiThread(() -> { if (on) listen(); }); return; }''')
+badlo('''js("state('Boliye...')");''', '''js(asleep ? "state('So rahi hoon...')" : "state('Boliye...')");''')
+badlo("if (++miss < 3) listen();", "if (++miss >= 3 && hands()) asleep = true;\n        if (miss > 0) listen();")
+badlo("on = !on; miss = 0;", "on = !on; miss = 0; asleep = false;")
+open(p, "w").write(c)
+
+h = "app/src/main/assets/index.html"
+c = open(h).read()
+badlo('<div id="box">', r'''<div id="box"><button onclick="M.setHands(true);box.style.display='none'">Hamesha sunna ON</button> <button onclick="M.setHands(false);box.style.display='none'">OFF</button><br><br>''')
+open(h, "w").write(c)
