@@ -206,3 +206,38 @@ badlo("void think(String q) {", "Runnable pending;\nvoid think(String q) {")
 badlo("if (on) listen(); else js(", "if (pending != null) { Runnable run = pending; pending = null; run.run(); } else if (on) listen(); else js(")
 badlo("on = !on; miss = 0;", "on = !on; miss = 0; pending = null;")
 open(p, "w").write(c)
+c = open(p).read()
+badlo("String callName(String n) {", r'''List<String> words(String s) {
+  List<String> w = new ArrayList<>(Arrays.asList(s.toLowerCase().split("[^\\p{L}\\p{M}\\p{N}]+")));
+  w.removeAll(Arrays.asList("", "md", "mohd", "mohammad", "mohammed", "muhammad"));
+  return w;
+}
+
+String callName(String n) {
+  if (checkSelfPermission("android.permission.CALL_PHONE") != 0 || checkSelfPermission("android.permission.READ_CONTACTS") != 0)
+    return "Pehle call aur contacts ki ijazat dijiye";
+  List<String> want = words(n);
+  if (want.isEmpty()) return "Poora naam boliye";
+  try {
+    LinkedHashMap<String, String> found = new LinkedHashMap<>(), exact = new LinkedHashMap<>();
+    try (android.database.Cursor r = getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+        new String[]{"display_name", "data1"}, null, null, null)) {
+      while (r.moveToNext()) {
+        String name = r.getString(0), num = r.getString(1);
+        if (name == null || num == null) continue;
+        List<String> have = words(name);
+        if (have.containsAll(want)) found.put(name, num);
+        if (have.equals(want)) exact.put(name, num);
+      }
+    }
+    if (!exact.isEmpty()) found = exact;
+    if (found.isEmpty()) return n + " naam ka contact nahi mila";
+    if (found.size() > 1) return "Kai naam mile: " + String.join(", ", found.keySet()) + ". Kisko lagaun, poora naam boliye";
+    String name = found.keySet().iterator().next(), num = found.get(name);
+    pending = () -> startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + android.net.Uri.encode(num))));
+    return name + " ko call laga rahi hoon";
+  } catch (Exception e) { return "Call nahi lag payi"; }
+}
+
+String oldCall(String n) {''')
+open(p, "w").write(c)
