@@ -128,3 +128,72 @@ badlo("<queries>", '''<uses-permission android:name="android.permission.CALL_PHO
 <package android:name="com.instagram.android"/>
 <package android:name="com.google.android.youtube"/>''')
 open(x, "w").write(c)
+c = open(p).read()
+badlo("void think(String q) {", r'''protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); announce(i); }
+
+void announce(Intent i) {
+  String who = i.getStringExtra("caller");
+  if (who == null || !CallReceiver.ringing) return;
+  i.removeExtra("caller");
+  if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+  turn++; voice.stop();
+  android.media.AudioManager am = (android.media.AudioManager) getSystemService("audio");
+  for (int k = 0; k < 5; k++) try { am.adjustStreamVolume(2, -1, 0); } catch (Exception e) {}
+  on = true; miss = 0;
+  String s = "Boss, " + who + " ka call aa raha hai. Uthaun ya kaat dun?";
+  js("say(" + JSONObject.quote(s) + ",'khush')");
+  web.postDelayed(() -> voice.speak(s, TextToSpeech.QUEUE_FLUSH, null, "a"), 1200);
+}
+
+String callReply(String a) {
+  android.telecom.TelecomManager t = (android.telecom.TelecomManager) getSystemService("telecom");
+  try {
+    if (a.contains("[answer]")) { t.acceptRingingCall(); on = false; CallReceiver.ringing = false; return "Call utha rahi hoon"; }
+    if (a.contains("[reject]") && android.os.Build.VERSION.SDK_INT >= 28 && t.endCall()) { on = false; CallReceiver.ringing = false; return "Call kaat di"; }
+  } catch (SecurityException e) { return "Call ki ijazat nahi hai"; }
+  return "Uthao ya kaat do boliye";
+}
+
+void think(String q) {''')
+badlo("String command(String a) {", "String command(String a) {\n if (CallReceiver.ringing) return callReply(a);")
+badlo("JSONObject d = new JSONObject()", 'if (CallReceiver.ringing) rule = "Phone baj raha hai. User call uthane ko kahe to sirf [answer], kaatne ko kahe to sirf [reject], warna sirf [none] likho."; JSONObject d = new JSONObject()')
+badlo("k < 300 &&", "k < (CallReceiver.ringing ? 35 : 300) &&")
+badlo("ear.setRecognitionListener(", "web.postDelayed(() -> announce(getIntent()), 500);\n ear.setRecognitionListener(")
+badlo('"android.permission.READ_CONTACTS"}', '"android.permission.READ_CONTACTS", "android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS"}')
+open(p, "w").write(c)
+
+open(p.replace("MainActivity", "CallReceiver"), "w").write(r'''package com.azam.myra;
+import android.content.*;
+import android.net.Uri;
+
+public class CallReceiver extends BroadcastReceiver {
+  static volatile boolean ringing = false;
+  public void onReceive(Context x, Intent i) {
+    ringing = "RINGING".equals(i.getStringExtra("state"));
+    String num = i.getStringExtra("incoming_number");
+    if (!ringing || num == null) return;
+    String name = "number " + num;
+    try (android.database.Cursor r = x.getContentResolver().query(
+        Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(num)),
+        new String[]{"display_name"}, null, null, null)) {
+      if (r != null && r.moveToFirst()) name = r.getString(0);
+    } catch (Exception e) {}
+    final String who = name;
+    final PendingResult pr = goAsync();
+    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+      if (ringing) x.startActivity(new Intent(x, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("caller", who));
+      pr.finish();
+    }, 1500);
+  }
+}
+''')
+
+c = open(x).read()
+badlo("<queries>", '''<uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+<uses-permission android:name="android.permission.READ_CALL_LOG"/>
+<uses-permission android:name="android.permission.ANSWER_PHONE_CALLS"/>
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+<queries>''')
+badlo('android:name=".MainActivity"', 'android:name=".MainActivity" android:launchMode="singleTask"')
+badlo("</application>", '<receiver android:name=".CallReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter></receiver></application>')
+open(x, "w").write(c)
