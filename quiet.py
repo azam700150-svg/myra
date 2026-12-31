@@ -290,3 +290,6 @@ h = "app/src/main/assets/index.html"
 c = open(h).read()
 badlo('<div id="box">', r'''<div id="box"><button onclick="M.setHands(true);box.style.display='none'">Hamesha sunna ON</button> <button onclick="M.setHands(false);box.style.display='none'">OFF</button><br><br>''')
 open(h, "w").write(c)
+c = open(p).read()
+badlo("if (++miss >= 3 && hands())", "if (++miss >= 37 && hands())")
+open(p, "w").write(c
