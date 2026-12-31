@@ -72,3 +72,59 @@ open(p, "w").write(c)
 c = open(p).read()
 badlo("quiet >= 15", "quiet >= 8")
 open(p, "w").write(c)
+c = open(p).read()
+badlo("void think(String q) {", r'''String command(String a) {
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[(open|call):([^\\]]+)\\]").matcher(a);
+  if (!m.find()) return a;
+  String v = m.group(2).trim();
+  return m.group(1).equals("open") ? openApp(v.toLowerCase()) : callName(v);
+}
+
+String openApp(String n) {
+  String k = n.contains("whatsapp") ? "com.whatsapp" : n.contains("facebook") ? "com.facebook.katana"
+    : n.contains("insta") ? "com.instagram.android" : n.contains("youtube") ? "com.google.android.youtube" : null;
+  Intent i = k == null ? null : getPackageManager().getLaunchIntentForPackage(k);
+  if (i == null) return "Ye app nahi khol payi";
+  try { startActivity(i); return n + " khol rahi hoon"; }
+  catch (Exception e) { return "Ye app nahi khol payi"; }
+}
+
+String callName(String n) {
+  if (checkSelfPermission("android.permission.CALL_PHONE") != 0 || checkSelfPermission("android.permission.READ_CONTACTS") != 0)
+    return "Pehle call aur contacts ki ijazat dijiye";
+  try {
+    LinkedHashMap<String, String> found = new LinkedHashMap<>();
+    android.net.Uri u = android.net.Uri.withAppendedPath(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, android.net.Uri.encode(n));
+    try (android.database.Cursor r = getContentResolver().query(u, new String[]{"display_name", "data1"}, null, null, null)) {
+      while (r.moveToNext()) {
+        if (r.getString(0).equalsIgnoreCase(n)) { found.clear(); found.put(r.getString(0), r.getString(1)); break; }
+        found.put(r.getString(0), r.getString(1));
+      }
+    }
+    if (found.isEmpty()) return n + " naam ka contact nahi mila";
+    if (found.size() > 1) return "Kai naam mile: " + String.join(", ", found.keySet()) + ". Poore naam ke saath dobara boliye";
+    String name = found.keySet().iterator().next();
+    on = false;
+    startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + android.net.Uri.encode(found.get(name)))));
+    return name + " ko call laga rahi hoon";
+  } catch (Exception e) { return "Call nahi lag payi"; }
+}
+
+void think(String q) {''')
+badlo("final String out = a;", "final String out = command(a);")
+badlo("Abhi tum phone ka koi kaam nahi kar sakti, kabhi mat kaho ki kar diya.",
+      "App kholne ko kahe to sirf [open:whatsapp], [open:facebook], [open:instagram] ya [open:youtube] likho. Call lagane ko saaf kahe to sirf [call:naam] likho, naam English akshar mein. Phone ka aur koi kaam nahi kar sakti, kabhi mat kaho ki kar diya.")
+badlo('new String[]{"android.permission.RECORD_AUDIO"}',
+      'new String[]{"android.permission.RECORD_AUDIO", "android.permission.CALL_PHONE", "android.permission.READ_CONTACTS"}')
+open(p, "w").write(c)
+
+x = "app/src/main/AndroidManifest.xml"
+c = open(x).read()
+badlo("<queries>", '''<uses-permission android:name="android.permission.CALL_PHONE"/>
+<uses-permission android:name="android.permission.READ_CONTACTS"/>
+<queries>
+<package android:name="com.whatsapp"/>
+<package android:name="com.facebook.katana"/>
+<package android:name="com.instagram.android"/>
+<package android:name="com.google.android.youtube"/>''')
+open(x, "w").write(c)
