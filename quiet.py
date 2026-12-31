@@ -69,3 +69,6 @@ badlo("ear.cancel(); voice.stop();", "voice.stop();")
 badlo('new JSONObject().put("text", q)',
       'q.startsWith("AUDIO:") ? new JSONObject().put("inline_data", new JSONObject().put("mime_type", "audio/wav").put("data", q.substring(6))) : new JSONObject().put("text", q)')
 open(p, "w").write(c)
+c = open(p).read()
+badlo("quiet >= 15", "quiet >= 8")
+open(p, "w").write(c)
