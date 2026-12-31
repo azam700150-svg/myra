@@ -197,4 +197,50 @@ badlo("<queries>", '''<uses-permission android:name="android.permission.READ_PHO
 badlo('android:name=".MainActivity"', 'android:name=".MainActivity" android:launchMode="singleTask"')
 badlo("</application>", '<receiver android:name=".CallReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter></receiver></application>')
 open(x, "w").write(c)
+c = open(p).read()
+badlo("String callName(String n) {", r'''String key(String t) {
+  if (android.os.Build.VERSION.SDK_INT >= 29)
+    t = android.icu.text.Transliterator.getInstance("Any-Latin; NFKD; [:M:] Remove; Latin-ASCII").transliterate(t).toLowerCase();
+  t = t.replace('j', 'z').replace('q', 'k');
+  if (t.length() > 1) t = t.charAt(0) + t.substring(1).replaceAll("[aeiouyh']", "");
+  return t.replaceAll("(.)\\1+", "$1");
+}
 
+List<String> keys(String s) {
+  List<String> out = new ArrayList<>();
+  for (String w : s.toLowerCase().split("[^\\p{L}\\p{M}\\p{N}]+"))
+    if (!w.isEmpty() && !Arrays.asList("md", "mohd", "mohammad", "mohammed", "muhammad", "एमडी", "मोहम्मद").contains(w)) out.add(key(w));
+  return out;
+}
+
+String callName(String n) {
+  if (checkSelfPermission("android.permission.CALL_PHONE") != 0 || checkSelfPermission("android.permission.READ_CONTACTS") != 0)
+    return "Pehle call aur contacts ki ijazat dijiye";
+  try {
+    List<String> want = keys(n);
+    if (want.isEmpty()) return "Poora naam boliye";
+    LinkedHashMap<String, String> found = new LinkedHashMap<>(), exact = new LinkedHashMap<>();
+    int total = 0;
+    try (android.database.Cursor r = getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+        new String[]{"display_name", "data1"}, null, null, null)) {
+      while (r.moveToNext()) {
+        String name = r.getString(0), num = r.getString(1);
+        if (name == null || num == null) continue;
+        total++;
+        List<String> have = keys(name);
+        if (have.containsAll(want)) found.put(name, num);
+        if (have.equals(want)) exact.put(name, num);
+      }
+    }
+    if (!exact.isEmpty()) found = exact;
+    if (found.isEmpty()) return n + " nahi mila. Maine " + total + " number dekhe";
+    if (found.size() > 1) return "Kai naam mile: " + String.join(", ", found.keySet()) + ". Poora naam boliye";
+    final String name = found.keySet().iterator().next(), num = found.get(name);
+    on = false;
+    startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + android.net.Uri.encode(num))));
+    return name + " ko call laga rahi hoon";
+  } catch (Exception e) { return "Call nahi lag payi: " + e.getClass().getSimpleName(); }
+}
+
+String oldCall(String n) {''')
+open(p, "w").write(c)
