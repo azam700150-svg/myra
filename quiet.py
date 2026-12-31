@@ -197,3 +197,12 @@ badlo("<queries>", '''<uses-permission android:name="android.permission.READ_PHO
 badlo('android:name=".MainActivity"', 'android:name=".MainActivity" android:launchMode="singleTask"')
 badlo("</application>", '<receiver android:name=".CallReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter></receiver></application>')
 open(x, "w").write(c)
+c = open(p).read()
+call = 'startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + android.net.Uri.encode(%s))));'
+old = call % "found.get(name)"
+late = 'String num = found.get(name); web.postDelayed(() -> ' + (call % "num")[:-1] + ', 3000);'
+badlo(late if late in c else old, 'String num = found.get(name); pending = () -> ' + call % "num")
+badlo("void think(String q) {", "Runnable pending;\nvoid think(String q) {")
+badlo("if (on) listen(); else js(", "if (pending != null) { Runnable run = pending; pending = null; run.run(); } else if (on) listen(); else js(")
+badlo("on = !on; miss = 0;", "on = !on; miss = 0; pending = null;")
+open(p, "w").write(c)
