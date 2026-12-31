@@ -241,3 +241,18 @@ String callName(String n) {
 
 String oldCall(String n) {''')
 open(p, "w").write(c)
+c = open(p).read()
+badlo('if (want.isEmpty()) return "Poora naam boliye";', r'''if (want.isEmpty()) return "Poora naam boliye";
+  try {
+    LinkedHashMap<String, String> f = new LinkedHashMap<>();
+    android.net.Uri u = android.net.Uri.withAppendedPath(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, android.net.Uri.encode(String.join(" ", want)));
+    try (android.database.Cursor cur = getContentResolver().query(u, new String[]{"display_name", "data1"}, null, null, null)) {
+      while (cur.moveToNext()) f.put(cur.getString(0), cur.getString(1));
+    }
+    if (f.size() == 1) {
+      String cn = f.keySet().iterator().next(), ph = f.get(cn);
+      pending = () -> startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.parse("tel:" + android.net.Uri.encode(ph))));
+      return cn + " ko call laga rahi hoon";
+    }
+  } catch (Exception e) {}''')
+open(p, "w").write(c)
