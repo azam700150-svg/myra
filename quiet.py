@@ -244,3 +244,7 @@ String callName(String n) {
 
 String oldCall(String n) {''')
 open(p, "w").write(c)
+c = open(p).read()
+badlo("String key(String t) {", "String skel(String t) {")
+badlo("out.add(key(w));", "out.add(skel(w));")
+open(p, "w").write(c)
