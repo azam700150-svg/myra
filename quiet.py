@@ -256,3 +256,28 @@ badlo('if (want.isEmpty()) return "Poora naam boliye";', r'''if (want.isEmpty())
     }
   } catch (Exception e) {}''')
 open(p, "w").write(c)
+import re
+c = open(p).read()
+badlo('if (found.isEmpty()) return n + " naam ka contact nahi mila";', 'if (found.isEmpty()) return missing(n);')
+badlo("String callName(String n) {", r'''String missing(String n) {
+  int total = 0;
+  List<String> near = new ArrayList<>(), w = words(n);
+  String key = w.isEmpty() ? n.toLowerCase() : w.get(0);
+  if (key.length() > 3) key = key.substring(0, 3);
+  try (android.database.Cursor r = getContentResolver().query(android.provider.ContactsContract.Contacts.CONTENT_URI,
+      new String[]{"display_name"}, null, null, null)) {
+    while (r.moveToNext()) {
+      String s = r.getString(0);
+      if (s == null) continue;
+      total++;
+      if (near.size() < 4 && s.toLowerCase().contains(key)) near.add(s);
+    }
+  } catch (Exception e) {}
+  return n + " nahi mila. Maine " + total + " contacts dekhe. Milte-julte: " + (near.isEmpty() ? "koi nahi" : String.join(", ", near));
+}
+
+String callName(String n) {''')
+badlo("r.startRecording();", "if (android.media.audiofx.NoiseSuppressor.isAvailable()) { android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor.create(r.getAudioSessionId()); if (ns != null) ns.setEnabled(true); }\n      r.startRecording();")
+c, count = re.subn(r"if \(level > .*?\) \{ loud\+\+;", "if (level > Math.max(250, low * 2.5)) { loud++;", c)
+assert count == 1
+open(p, "w").write(c)
