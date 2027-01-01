@@ -292,4 +292,4 @@ badlo('<div id="box">', r'''<div id="box"><button onclick="M.setHands(true);box.
 open(h, "w").write(c)
 c = open(p).read()
 badlo("if (++miss >= 3 && hands())", "if (++miss >= 37 && hands())")
-open(p, "w").write(c
+open(p, "w").write(c)
