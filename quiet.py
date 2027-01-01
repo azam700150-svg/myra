@@ -683,3 +683,46 @@ open(p, "w").write(c)
 c = open(p).read()
 badlo("quiet >= 8", "quiet >= 15")
 open(p, "w").write(c)
+c = open(p).read()
+badlo("[naraz] ya [pyar] likho.", "[naraz] ya [pyar] likho. Sabse aakhir mein [suna:user ne jo bola, Roman akshar mein] bhi likho.")
+badlo("if (mine != turn) return;", r'''if (mine != turn) return;
+      String said = "";
+      java.util.regex.Matcher sm = java.util.regex.Pattern.compile("\\[suna:([^\\]]*)\\]").matcher(a);
+      if (sm.find()) { said = sm.group(1).trim(); a = sm.replaceAll("").trim(); }''')
+badlo('spoke = System.currentTimeMillis(); js("say("', 'log(said, out, a.matches("(?s).*\\\\[(open|call|phone):.*")); spoke = System.currentTimeMillis(); js("say("')
+badlo("var o=box.style.display=='block';box.style.display='none';return o", "var q=document.getElementById('mem');var o=box.style.display=='block'||q.style.display=='block';box.style.display='none';q.style.display='none';return o")
+badlo("void think(String q) {", r'''synchronized void log(String you, String me, boolean work) {
+  try {
+    android.content.SharedPreferences sp = getPreferences(0);
+    JSONArray old = new JSONArray(sp.getString("chat", "[]")), list = new JSONArray();
+    for (int i = Math.max(0, old.length() - 199); i < old.length(); i++) list.put(old.get(i));
+    String time = new java.text.SimpleDateFormat("d MMM h:mm a", Locale.ENGLISH).format(new Date());
+    list.put(new JSONObject().put("t", time).put("you", you).put("me", me));
+    sp.edit().putString("chat", list.toString()).putInt("works", sp.getInt("works", 0) + (work ? 1 : 0))
+      .putInt("words", sp.getInt("words", 0) + me.trim().split("\\s+").length).apply();
+  } catch (Exception e) {}
+}
+
+@JavascriptInterface public String memory() {
+  android.content.SharedPreferences sp = getPreferences(0);
+  return "{\"works\":" + sp.getInt("works", 0) + ",\"words\":" + sp.getInt("words", 0) + ",\"chat\":" + sp.getString("chat", "[]") + "}";
+}
+
+@JavascriptInterface public void clearMemory() {
+  getPreferences(0).edit().remove("chat").remove("works").remove("words").apply();
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+c = open(h).read()
+badlo('''onclick="state('Jaldi aayega')">🧠''', 'onclick="memOpen()">🧠')
+c += r'''<div id="mem" style="display:none;position:fixed;inset:0;background:#05041a;overflow:auto;padding:14px;text-align:left">
+<button onclick="mem.style.display='none'">⬅ Wapas</button> <button onclick="M.clearMemory();memOpen()">Sab mitao</button><div id="ml"></div></div>
+<script>
+function line(x,c){var d=document.createElement('div');d.textContent=x;d.style.cssText='margin:8px 0;padding:10px;border-radius:12px;background:'+c;ml.append(d)}
+function memOpen(){var d=JSON.parse(M.memory());ml.textContent='';line('Kaam kiye: '+d.works+' | Myra ke shabd: '+d.words,'#1b1b55');
+d.chat.slice().reverse().forEach(function(x){line('Myra: '+x.me,'#2a1250');line('Aap ('+x.t+'): '+(x.you||'...'),'#0c2a4a')});mem.style.display='block'}
+</script>
+'''
+open(h, "w").write(c)
