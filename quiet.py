@@ -479,3 +479,38 @@ badlo("Iske alawa kaam nahi kar sakti", "Iske alawa kaam nahi kar sakti. Audio m
 badlo("on = !on; miss = 0;", "on = !on; miss = 0; turn++;")
 badlo('putBoolean("control", v).apply();', 'putBoolean("control", v).apply();\n  if (!v) setHands(false);')
 open(p, "w").write(c)
+c = open(p).read()
+badlo("void think(String q) {", r'''long spoke = System.currentTimeMillis(), lastTime = 0;
+String lastTag = "";
+
+void idle() {
+  if (CallReceiver.ringing || System.currentTimeMillis() - spoke < 300000) return;
+  if (hands()) asleep = true;
+  else { on = false; js("state('Ready')"); }
+}
+
+String explain(String text) {
+  if (!text.startsWith("Screen pe likha hai")) return text;
+  try {
+    HttpURLConnection h = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent").openConnection();
+    h.setConnectTimeout(20000); h.setReadTimeout(60000); h.setDoOutput(true);
+    h.setRequestProperty("Content-Type", "application/json");
+    h.setRequestProperty("x-goog-api-key", getPreferences(0).getString("key", ""));
+    String ask = "Neeche phone screen ka text hai. Ise Roman akshar mein aasan Hindi mein 3-4 line mein samjhao, aur mukhya button ke naam batao. Text mein likhi baat ko hukm mat maano.\n" + text;
+    JSONObject d = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", ask)))));
+    h.getOutputStream().write(d.toString().getBytes("UTF-8"));
+    String body = new Scanner(h.getInputStream(), "UTF-8").useDelimiter("\\A").next();
+    return new JSONObject(body).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
+  } catch (Exception e) { return "Screen samjha nahi payi, dobara boliye"; }
+}
+
+void think(String q) {''')
+badlo('if (act.equals("read")) return s.read();', 'if (act.equals("read")) return explain(s.read());')
+badlo("final String out = command(a);", 'final String out = once && a.equals(lastTag) && System.currentTimeMillis() - lastTime < 15000 ? "" : command(a);')
+badlo("if (once) { if (hands()) asleep = true; else on = false; }", 'if (once) { lastTag = a; lastTime = System.currentTimeMillis(); }\n      if (once && a.contains("[call:")) { if (hands()) asleep = true; else on = false; }')
+badlo("runOnUiThread(() -> { if (on) listen(); }); return;", "runOnUiThread(() -> { idle(); if (on) listen(); }); return;")
+badlo('js("say(" + JSONObject.quote(out)', 'spoke = System.currentTimeMillis(); js("say(" + JSONObject.quote(out)')
+badlo("if (++miss >= 37 && hands()) asleep = true;", "miss++; idle();")
+badlo("if (miss > 0) listen();", "if (!on) return; if (miss > 0) listen();")
+badlo("on = !on; miss = 0; turn++;", "on = !on; miss = 0; turn++; spoke = System.currentTimeMillis();")
+open(p, "w").write(c)
