@@ -467,3 +467,15 @@ open(h, "w").write(c)
 c = open(x).read()
 badlo('<service android:name=".ControlService"', '<service android:name=".ControlService" android:label="Myra Haath"')
 open(x, "w").write(c)
+c = open(p).read()
+badlo("web = new WebView(this);", "if (last != null) { last.on = false; last.turn++; if (last.voice != null) last.voice.stop(); }\n last = this;\n web = new WebView(this);")
+badlo("void think(String q) {", "static MainActivity last;\nvoid think(String q) {\n final int mine = turn;")
+badlo("final String out = command(a);", r'''if (mine != turn) return;
+      final boolean once = !CallReceiver.ringing && a.matches("(?s).*\\[(open|call|phone:yt|phone:settings):.*");
+      final String out = command(a);
+      if (once) { if (hands()) asleep = true; else on = false; }''')
+badlo("String command(String a) {", 'String command(String a) {\n if (!CallReceiver.ringing && a.contains("[none]")) return "";')
+badlo("Iske alawa kaam nahi kar sakti", "Iske alawa kaam nahi kar sakti. Audio mein saaf baat na ho to sirf [none] likho, andaaze se koi tag mat likho. Jawab ek chhoti line mein do")
+badlo("on = !on; miss = 0;", "on = !on; miss = 0; turn++;")
+badlo('putBoolean("control", v).apply();', 'putBoolean("control", v).apply();\n  if (!v) setHands(false);')
+open(p, "w").write(c)
