@@ -444,3 +444,26 @@ open("app/src/main/res/xml/access.xml", "w").write('<accessibility-service xmlns
 c = open(x).read()
 badlo("</application>", '<service android:name=".ControlService" android:exported="false" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/access"/></service></application>')
 open(x, "w").write(c)
+c = open(p).read()
+badlo("boolean hands() {", r'''boolean control() { return getPreferences(0).getBoolean("control", false); }
+
+@JavascriptInterface public int haath() { return !control() ? 0 : ControlService.me == null ? 1 : 2; }
+
+@JavascriptInterface public void toggleHaath() {
+  boolean v = haath() != 2;
+  getPreferences(0).edit().putBoolean("control", v).apply();
+  if (v && ControlService.me == null)
+    startActivity(new Intent("android.settings.ACCESSIBILITY_SETTINGS"));
+}
+
+boolean hands() {''')
+badlo("ControlService s = ControlService.me;", 'if (!control()) return "Pehle settings mein Myra Haath ON kijiye";\n    ControlService s = ControlService.me;')
+open(p, "w").write(c)
+
+c = open(h).read()
+badlo('<button id="hb"', r'''<button id="cb" style="font-size:22px;padding:16px" onclick="M.toggleHaath();haathShow()"></button><br><br><script>function haathShow(){var v=M.haath();cb.textContent='Myra Haath: '+['OFF 🔴','ijazat baaki 🟡','ON 🟢'][v];cb.style.background=['#8a1f1f','#8a6d00','#0a7d3b'][v]}haathShow();setInterval(haathShow,1000)</script><button id="hb"''')
+open(h, "w").write(c)
+
+c = open(x).read()
+badlo('<service android:name=".ControlService"', '<service android:name=".ControlService" android:label="Myra Haath"')
+open(x, "w").write(c)
