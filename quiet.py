@@ -302,3 +302,42 @@ badlo('''<button onclick="M.setHands(true);box.style.display='none'">Hamesha sun
       r'''<button id="hb" style="font-size:22px;padding:16px" onclick="M.setHands(!M.isHands());show()"></button><script>function show(){var o=M.isHands();hb.textContent='Hamesha sunna: '+(o?'ON 🟢':'OFF 🔴');hb.style.background=o?'#0a7d3b':'#8a1f1f'}show()</script>''')
 badlo('''M.key(k.value);box.style.display='none'">Save karo''', '''if(k.value.trim())M.key(k.value);box.style.display='none'">Save / Wapas''')
 open(h, "w").write(c)
+c = open(p).read()
+badlo("protected void onStop() { super.onStop(); on = false; voice.stop(); }",
+      "protected void onStop() { super.onStop(); if (!hands()) { on = false; voice.stop(); } }")
+badlo("boolean hands() {", r'''void keep(boolean v) {
+  try {
+    Intent s = new Intent(this, KeepService.class);
+    if (v) startForegroundService(s); else stopService(s);
+  } catch (Exception e) { js("state('Background chalu nahi hua')"); }
+}
+
+boolean hands() {''')
+badlo("on = v; asleep = v;", "keep(v); on = v; asleep = v;")
+badlo("if (!hands()) return;", "if (!hands()) return;\n  keep(true);")
+open(p, "w").write(c)
+
+open(p.replace("MainActivity", "KeepService"), "w").write(r'''package com.azam.myra;
+import android.app.*;
+import android.content.Intent;
+import android.os.*;
+
+public class KeepService extends Service {
+  public IBinder onBind(Intent i) { return null; }
+  public int onStartCommand(Intent i, int flags, int id) {
+    getSystemService(NotificationManager.class).createNotificationChannel(
+        new NotificationChannel("myra", "Myra", NotificationManager.IMPORTANCE_LOW));
+    Notification n = new Notification.Builder(this, "myra").setContentTitle("Myra sun rahi hai")
+        .setSmallIcon(android.R.drawable.ic_btn_speak_now).build();
+    if (Build.VERSION.SDK_INT >= 30) startForeground(1, n, 128); else startForeground(1, n);
+    return START_NOT_STICKY;
+  }
+}
+''')
+
+c = open(x).read()
+badlo("<queries>", '''<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+<queries>''')
+badlo("</application>", '<service android:name=".KeepService" android:exported="false" android:foregroundServiceType="microphone"/></application>')
+open(x, "w").write(c)
