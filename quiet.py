@@ -293,3 +293,12 @@ open(h, "w").write(c)
 c = open(p).read()
 badlo("if (++miss >= 3 && hands())", "if (++miss >= 37 && hands())")
 open(p, "w").write(c)
+c = open(p).read()
+badlo("boolean hands() {", "@JavascriptInterface public boolean isHands() { return hands(); }\n\nboolean hands() {")
+open(p, "w").write(c)
+
+c = open(h).read()
+badlo('''<button onclick="M.setHands(true);box.style.display='none'">Hamesha sunna ON</button> <button onclick="M.setHands(false);box.style.display='none'">OFF</button>''',
+      r'''<button id="hb" style="font-size:22px;padding:16px" onclick="M.setHands(!M.isHands());show()"></button><script>function show(){var o=M.isHands();hb.textContent='Hamesha sunna: '+(o?'ON 🟢':'OFF 🔴');hb.style.background=o?'#0a7d3b':'#8a1f1f'}show()</script>''')
+badlo('''M.key(k.value);box.style.display='none'">Save karo''', '''if(k.value.trim())M.key(k.value);box.style.display='none'">Save / Wapas''')
+open(h, "w").write(c)
