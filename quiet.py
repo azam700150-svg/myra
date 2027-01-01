@@ -341,3 +341,106 @@ badlo("<queries>", '''<uses-permission android:name="android.permission.FOREGROU
 <queries>''')
 badlo("</application>", '<service android:name=".KeepService" android:exported="false" android:foregroundServiceType="microphone"/></application>')
 open(x, "w").write(c)
+import os
+c = open(p).read()
+badlo("java.util.regex.Matcher m", "String ph = phone(a);\n  if (ph != null) return ph;\n  java.util.regex.Matcher m")
+badlo("Phone ka aur koi kaam nahi kar sakti", "Phone ke kaam ke liye sirf ek tag likho: [phone:back], [phone:home], [phone:down] (scroll ya agli reel), [phone:up], [phone:read] (screen padhna), [phone:tap:button ka naam jaisa screen pe likha ho], [phone:settings:wifi|bluetooth|sound|display|main], [phone:yt:video search]. Iske alawa kaam nahi kar sakti")
+badlo("void think(String q) {", r'''String phone(String a) {
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[phone:([a-z]+):?([^\\]]*)\\]").matcher(a);
+  if (!m.find()) return null;
+  String act = m.group(1), v = m.group(2).trim();
+  try {
+    if (act.equals("settings")) {
+      String s = v.equals("wifi") ? "WIFI_SETTINGS" : v.equals("bluetooth") ? "BLUETOOTH_SETTINGS"
+        : v.equals("sound") ? "SOUND_SETTINGS" : v.equals("display") ? "DISPLAY_SETTINGS" : "SETTINGS";
+      startActivity(new Intent("android.settings." + s).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      return "Setting khol rahi hoon";
+    }
+    if (act.equals("yt")) {
+      startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(v))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      return "YouTube pe search khol rahi hoon";
+    }
+    ControlService s = ControlService.me;
+    if (s == null) {
+      startActivity(new Intent("android.settings.ACCESSIBILITY_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      return "Pehle Accessibility mein Myra ON kijiye";
+    }
+    if (act.equals("read")) return s.read();
+    if (act.equals("tap")) return s.tap(v);
+    boolean ok = act.equals("back") ? s.performGlobalAction(1) : act.equals("home") ? s.performGlobalAction(2)
+      : act.equals("down") ? s.swipe(true) : act.equals("up") && s.swipe(false);
+    return ok ? "Ho gaya" : "Nahi ho paya";
+  } catch (Exception e) { return "Nahi ho paya"; }
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+open(p.replace("MainActivity", "ControlService"), "w").write(r'''package com.azam.myra;
+import android.accessibilityservice.*;
+import android.view.accessibility.*;
+import android.graphics.*;
+import java.util.*;
+
+public class ControlService extends AccessibilityService {
+  static volatile ControlService me;
+  protected void onServiceConnected() { me = this; }
+  public void onAccessibilityEvent(AccessibilityEvent e) {}
+  public void onInterrupt() {}
+  public boolean onUnbind(android.content.Intent i) { me = null; return false; }
+
+  boolean swipe(boolean next) {
+    android.util.DisplayMetrics d = getResources().getDisplayMetrics();
+    Path path = new Path();
+    path.moveTo(d.widthPixels / 2f, d.heightPixels * (next ? 0.75f : 0.3f));
+    path.lineTo(d.widthPixels / 2f, d.heightPixels * (next ? 0.3f : 0.75f));
+    return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path, 0, 300)).build(), null, null);
+  }
+
+  static String label(AccessibilityNodeInfo n) {
+    CharSequence s = n.getText() != null ? n.getText() : n.getContentDescription();
+    return s == null ? "" : s.toString().trim();
+  }
+
+  void collect(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out) {
+    if (n == null) return;
+    if (n.isVisibleToUser() && !n.isPassword() && !label(n).isEmpty()) out.add(n);
+    for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), out);
+  }
+
+  String read() {
+    List<AccessibilityNodeInfo> all = new ArrayList<>();
+    collect(getRootInActiveWindow(), all);
+    StringBuilder s = new StringBuilder();
+    for (AccessibilityNodeInfo n : all) {
+      if (s.length() > 600) break;
+      s.append(label(n)).append(". ");
+    }
+    return s.length() == 0 ? "Screen pe kuch padh nahi payi" : "Screen pe likha hai: " + s;
+  }
+
+  String tap(String want) {
+    String w = want.toLowerCase();
+    if (w.isEmpty()) return "Kaunsa button, naam boliye";
+    List<AccessibilityNodeInfo> all = new ArrayList<>();
+    collect(getRootInActiveWindow(), all);
+    AccessibilityNodeInfo hit = null;
+    for (AccessibilityNodeInfo n : all) {
+      String l = label(n).toLowerCase();
+      if (l.equals(w)) { hit = n; break; }
+      if (hit == null && l.contains(w)) hit = n;
+    }
+    if (hit == null) return want + " screen pe nahi mila";
+    if (label(hit).toLowerCase().matches("(?s).*\\b(pay|send|delete|buy|order|uninstall|reset|confirm)\\b.*"))
+      return "Ye zaroori button hai, aap khud dabaiye";
+    while (hit != null && !hit.isClickable()) hit = hit.getParent();
+    return hit != null && hit.performAction(AccessibilityNodeInfo.ACTION_CLICK) ? want + " daba diya" : "Daba nahi payi";
+  }
+}
+''')
+
+os.makedirs("app/src/main/res/xml", exist_ok=True)
+open("app/src/main/res/xml/access.xml", "w").write('<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:canPerformGestures="true"/>')
+c = open(x).read()
+badlo("</application>", '<service android:name=".ControlService" android:exported="false" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/access"/></service></application>')
+open(x, "w").write(c)
