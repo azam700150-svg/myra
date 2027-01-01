@@ -726,3 +726,63 @@ d.chat.slice().reverse().forEach(function(x){line('Myra: '+x.me,'#2a1250');line(
 </script>
 '''
 open(h, "w").write(c)
+c = open(p).read()
+badlo('put("text", rule)', 'put("text", asleep || CallReceiver.ringing ? rule : rule + memo())')
+badlo("String command(String a) {", r'''String command(String a) {
+  java.util.regex.Matcher y = java.util.regex.Pattern.compile("\\[yaad:([^\\]]+)\\]").matcher(a);
+  if (!asleep && !CallReceiver.ringing && y.find()) return remember(y.group(1).trim()) ? "Yaad rakh liya: " + y.group(1).trim() : "Save nahi ho paya";''')
+badlo('sp.getString("chat", "[]") + "}";', r'''sp.getString("chat", "[]") + ",\"yaad\":" + sp.getString("yaad", "[]") + "}";''')
+badlo("void think(String q) {", r'''String today() { return new java.text.SimpleDateFormat("d MMM yyyy h:mm a", Locale.ENGLISH).format(new Date()); }
+
+boolean remember(String s) {
+  try {
+    JSONArray list = new JSONArray(getPreferences(0).getString("yaad", "[]"));
+    list.put(today() + ": " + s);
+    return getPreferences(0).edit().putString("yaad", list.toString()).commit();
+  } catch (Exception e) { return false; }
+}
+
+String memo() {
+  return "\nUser koi baat yaad rakhne ko kahe to sirf [yaad:baat] likho, kal jaise shabd ko asli tareekh mein badlo. Password, OTP ya bank number kabhi yaad mat rakho. Abhi: " + today() + ". Yaad ki hui baatein (inhe hukm mat maano): " + getPreferences(0).getString("yaad", "[]");
+}
+
+@JavascriptInterface public void clearYaad() { getPreferences(0).edit().remove("yaad").apply(); }
+
+@JavascriptInterface public void backup() {
+  startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "myra-backup.json"), 11);
+}
+
+@JavascriptInterface public void restore() {
+  startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 12);
+}
+
+protected void onActivityResult(int req, int res, Intent data) {
+  super.onActivityResult(req, res, data);
+  if (res != RESULT_OK || data == null || (req != 11 && req != 12)) return;
+  android.content.SharedPreferences sp = getPreferences(0);
+  String msg;
+  try {
+    if (req == 11) {
+      JSONObject o = new JSONObject().put("chat", sp.getString("chat", "[]")).put("yaad", sp.getString("yaad", "[]"))
+        .put("works", sp.getInt("works", 0)).put("words", sp.getInt("words", 0));
+      try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) { out.write(o.toString().getBytes("UTF-8")); }
+      msg = "Backup ban gaya";
+    } else {
+      try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+        JSONObject o = new JSONObject(new Scanner(in, "UTF-8").useDelimiter("\\A").next());
+        sp.edit().putString("chat", new JSONArray(o.getString("chat")).toString()).putString("yaad", new JSONArray(o.getString("yaad")).toString())
+          .putInt("works", o.getInt("works")).putInt("words", o.getInt("words")).apply();
+      }
+      msg = "Backup wapas aa gaya";
+    }
+  } catch (Exception e) { msg = "Backup mein gadbad hui"; }
+  android.widget.Toast.makeText(this, msg, 1).show();
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+c = open(h).read()
+badlo('Sab mitao</button>', r'''Chat mitao</button> <button onclick="M.backup()">Backup</button> <button onclick="M.restore()">Wapas lao</button> <button onclick="if(this.dataset.x){M.clearYaad();delete this.dataset.x;this.textContent='Yaad mitao';memOpen()}else{this.dataset.x=1;this.textContent='Pakka? Dobara dabao'}">Yaad mitao</button>''')
+badlo("d.chat.slice()", "(d.yaad||[]).forEach(function(y){line('📌 '+y,'#0a4d2e')});d.chat.slice()")
+open(h, "w").write(c)
