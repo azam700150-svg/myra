@@ -598,3 +598,8 @@ open(cs, "w").write(c)
 c = open(x).read()
 badlo('<package android:name="com.whatsapp"/>', '<package android:name="com.whatsapp"/><package android:name="com.android.chrome"/><package android:name="com.google.android.googlequicksearchbox"/>')
 open(x, "w").write(c)
+import re
+c = open(p).read()
+c, count = re.subn(r'if \(askVideo && !asleep\) rule \+= "[^"]*"; (?=JSONObject d = new JSONObject\(\)\.put\("contents")', '', c)
+assert count == 1
+open(p, "w").write(c)
