@@ -514,3 +514,21 @@ badlo("if (++miss >= 37 && hands()) asleep = true;", "miss++; idle();")
 badlo("if (miss > 0) listen();", "if (!on) return; if (miss > 0) listen();")
 badlo("on = !on; miss = 0; turn++;", "on = !on; miss = 0; turn++; spoke = System.currentTimeMillis();")
 open(p, "w").write(c)
+import glob, shutil
+logo = (glob.glob("*.png") + glob.glob("*.jpg"))[0]
+os.makedirs("app/src/main/res/drawable-nodpi", exist_ok=True)
+os.makedirs("app/src/main/res/mipmap-anydpi-v26", exist_ok=True)
+shutil.copy(logo, "app/src/main/res/drawable-nodpi/logo" + logo[-4:])
+open("app/src/main/res/mipmap-anydpi-v26/icon.xml", "w").write('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/logo" android:inset="16.7%"/></foreground></adaptive-icon>')
+c = open(x).read()
+badlo('<application android:label="Myra"', '<application android:icon="@mipmap/icon" android:label="Myra"')
+open(x, "w").write(c)
+
+c = open(p).read()
+badlo("void think(String q) {", r'''public void onBackPressed() {
+  web.evaluateJavascript("(function(){var o=box.style.display=='block';box.style.display='none';return o})()",
+    v -> { if (!"true".equals(v)) moveTaskToBack(true); });
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
