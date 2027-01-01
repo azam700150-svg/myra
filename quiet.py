@@ -789,3 +789,111 @@ open(h, "w").write(c)
 c = open(p).read()
 badlo("User koi baat yaad rakhne ko kahe to sirf", "Sirf jab user saaf 'yaad rakho' ya 'save kar lo' kahe tabhi yaad ka tag likho. Sawaal pooche to yaad ki hui baaton se jawab do, save mat karo. User koi baat yaad rakhne ko kahe to sirf")
 open(p, "w").write(c)
+c = open(p).read()
+badlo('String memo() {\n  return "', 'String memo() {\n  return "\\nTum alarm laga sakti ho. User uthane ko kahe to sirf [wake:yyyy-MM-dd HH:mm] likho. Yaad dilane ko time ke saath kahe to sirf [remind:yyyy-MM-dd HH:mm|kya yaad dilana hai] likho, yaad tag nahi. Saare alarm band karne ko kahe to sirf [alarmoff]. Time 24 ghante wala likho, time saaf na ho to poochho. " + "')
+badlo("String command(String a) {", r'''String command(String a) {
+  if (!asleep && !CallReceiver.ringing) { String al = alarm(a); if (al != null) return al; }''')
+badlo('"android.permission.ANSWER_PHONE_CALLS"}', '"android.permission.ANSWER_PHONE_CALLS", "android.permission.POST_NOTIFICATIONS"}')
+badlo("void think(String q) {", r'''String alarm(String a) {
+  java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[(wake|remind):([^|\\]]+)\\|?([^\\]]*)\\]").matcher(a);
+  boolean off = a.contains("[alarmoff]");
+  if (!off && !m.find()) return null;
+  try {
+    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService("alarm");
+    Set<String> ids = new HashSet<>(getPreferences(0).getStringSet("alarms", new HashSet<>()));
+    if (off) {
+      for (String id : ids) am.cancel(ring(Integer.parseInt(id), new Intent(this, AlarmService.class)));
+      getPreferences(0).edit().remove("alarms").apply();
+      return "Saare alarm band kar diye";
+    }
+    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ENGLISH);
+    f.setLenient(false);
+    long t = f.parse(m.group(2).trim()).getTime();
+    if (t <= System.currentTimeMillis()) return "Wo time nikal chuka hai, dobara boliye";
+    boolean wake = m.group(1).equals("wake");
+    int id = (int) (t / 60000) * 2 + (wake ? 0 : 1);
+    android.app.PendingIntent pi = ring(id, new Intent(this, AlarmService.class).putExtra("wake", wake).putExtra("text", m.group(3).trim()));
+    am.setAlarmClock(new android.app.AlarmManager.AlarmClockInfo(t, pi), pi);
+    ids.add(String.valueOf(id));
+    getPreferences(0).edit().putStringSet("alarms", ids).apply();
+    String when = new java.text.SimpleDateFormat("d MMMM, h:mm a", Locale.ENGLISH).format(new Date(t));
+    return (wake ? "Alarm lag gaya, " : "Yaad dilaungi, ") + when;
+  } catch (Exception e) { return "Alarm nahi lag paya"; }
+}
+
+android.app.PendingIntent ring(int id, Intent i) {
+  return android.app.PendingIntent.getForegroundService(this, id, i, 201326592);
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+open(p.replace("MainActivity", "AlarmService"), "w").write(r'''package com.azam.myra;
+import android.app.*;
+import android.content.Intent;
+import android.media.*;
+import android.os.*;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
+
+public class AlarmService extends Service {
+  TextToSpeech tts;
+  Ringtone tone;
+  PowerManager.WakeLock lock;
+  final Handler h = new Handler(Looper.getMainLooper());
+  public IBinder onBind(Intent i) { return null; }
+
+  public int onStartCommand(Intent i, int flags, int id) {
+    if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
+    halt();
+    boolean wake = i.getBooleanExtra("wake", true);
+    String say = wake ? "Assalamu alaikum Boss, subah ho ya shaam, uthne ka time ho gaya hai. Uth jaiye"
+        : "Boss, aapne yaad dilane ko bola tha. " + i.getStringExtra("text");
+    NotificationChannel ch = new NotificationChannel("alarm", "Myra Alarm", NotificationManager.IMPORTANCE_HIGH);
+    ch.setSound(null, null);
+    getSystemService(NotificationManager.class).createNotificationChannel(ch);
+    PendingIntent stop = PendingIntent.getService(this, 0, new Intent(this, AlarmService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
+    Notification n = new Notification.Builder(this, "alarm").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setContentTitle("Myra: dabakar band karein").setContentText(say).setContentIntent(stop)
+        .addAction(new Notification.Action.Builder(null, "BAND KARO", stop).build()).build();
+    if (Build.VERSION.SDK_INT >= 29) startForeground(2, n, 2); else startForeground(2, n);
+    lock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "myra:alarm");
+    lock.acquire(300000);
+    MainActivity.callState("OFFHOOK");
+    AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+    tts = new TextToSpeech(this, s -> { if (s == 0 && tts != null) { tts.setLanguage(new Locale("hi", "IN")); tts.setAudioAttributes(aa); } });
+    int times = wake ? 4 : 3;
+    for (int k = 0; k < times; k++)
+      h.postDelayed(() -> tts.speak(say, TextToSpeech.QUEUE_FLUSH, null, "al"), 2000 + k * 9000);
+    h.postDelayed(() -> {
+      if (!wake) { stopSelf(); return; }
+      tone = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+      if (tone == null) return;
+      tone.setAudioAttributes(aa);
+      if (Build.VERSION.SDK_INT >= 28) tone.setLooping(true);
+      tone.play();
+      h.postDelayed(this::stopSelf, 120000);
+    }, 2000 + times * 9000);
+    return START_NOT_STICKY;
+  }
+
+  void halt() {
+    h.removeCallbacksAndMessages(null);
+    if (tone != null) { tone.stop(); tone = null; }
+    if (tts != null) { tts.shutdown(); tts = null; }
+    if (lock != null && lock.isHeld()) lock.release();
+  }
+
+  public void onDestroy() { halt(); MainActivity.callState("IDLE"); super.onDestroy(); }
+}
+''')
+
+c = open(x).read()
+badlo("<queries>", '''<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+<queries>''')
+badlo("</application>", '<service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>')
+open(x, "w").write(c)
