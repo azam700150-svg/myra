@@ -532,3 +532,69 @@ badlo("void think(String q) {", r'''public void onBackPressed() {
 
 void think(String q) {''')
 open(p, "w").write(c)
+c = open(p).read()
+badlo('n.contains("insta")', 'n.contains("chrome") ? "com.android.chrome" : n.contains("google") ? "com.google.android.googlequicksearchbox" : n.contains("insta")')
+badlo("ya [open:youtube] likho", "[open:youtube], [open:chrome] ya [open:google] likho")
+badlo("[phone:yt:video search].", "[phone:yt:video search], [phone:play:naam] (video ya gaana chalana), [phone:askvideo] (video chalane ko kahe par naam na bataye), [phone:web:sawaal] (Chrome ya Google pe search), [phone:type:text] (khule dabbe mein likhna).")
+badlo("phone:yt|phone:settings", "phone:yt|phone:play|phone:web|phone:settings")
+badlo('if (once && a.contains("[call:"))', 'if (once && (a.contains("[call:") || a.contains("[phone:play:")))')
+badlo("JSONObject d = new JSONObject()", 'if (askVideo && !asleep) rule += " Tumne abhi poocha tha kaunsa video. User naam bole to [phone:play:naam] likho. Koi sa bhi kahe to khud ek gaana chun kar [phone:play:naam] likho."; JSONObject d = new JSONObject()')
+badlo("ControlService s = ControlService.me;", r'''if (act.equals("askvideo")) { askVideo = true; return "Kaun sa video chalaun?"; }
+    if (act.equals("play")) { askVideo = false; return play(v); }
+    if (act.equals("web")) {
+      Intent w = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(v))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      try { startActivity(new Intent(w).setPackage("com.android.chrome")); } catch (Exception e) { startActivity(w); }
+      return "Google pe search khol rahi hoon";
+    }
+    ControlService s = ControlService.me;''')
+badlo('if (act.equals("read"))', 'if (act.equals("type")) return s.type(v);\n    if (act.equals("read"))')
+badlo("void think(String q) {", r'''boolean askVideo = false;
+
+String play(String v) {
+  String url = "https://www.youtube.com/results?search_query=" + android.net.Uri.encode(v);
+  String msg = "Video seedha nahi mila, search khol rahi hoon";
+  try {
+    HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+    h.setConnectTimeout(15000); h.setReadTimeout(20000);
+    h.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    String body = new Scanner(h.getInputStream(), "UTF-8").useDelimiter("\\A").next();
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"videoId\":\"([A-Za-z0-9_-]{11})\"").matcher(body);
+    if (m.find()) { url = "https://www.youtube.com/watch?v=" + m.group(1); msg = v + " chala rahi hoon"; }
+  } catch (Exception e) {}
+  startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+  return msg;
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+cs = p.replace("MainActivity", "ControlService")
+c = open(cs).read()
+badlo("String read() {", r'''AccessibilityNodeInfo box(AccessibilityNodeInfo n) {
+    if (n == null) return null;
+    if (n.isEditable() && !n.isPassword() && n.isVisibleToUser()) return n;
+    for (int i = 0; i < n.getChildCount(); i++) {
+      AccessibilityNodeInfo f = box(n.getChild(i));
+      if (f != null) return f;
+    }
+    return null;
+  }
+
+  String type(String text) {
+    AccessibilityNodeInfo b = box(getRootInActiveWindow());
+    if (b == null) return "Likhne ka dabba nahi mila";
+    android.os.Bundle a = new android.os.Bundle();
+    a.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+    if (!b.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a)) return "Likh nahi payi";
+    String app = String.valueOf(b.getPackageName());
+    if (android.os.Build.VERSION.SDK_INT >= 30 && (app.contains("chrome") || app.contains("google")))
+      b.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+    return "Likh diya";
+  }
+
+  String read() {''')
+open(cs, "w").write(c)
+
+c = open(x).read()
+badlo('<package android:name="com.whatsapp"/>', '<package android:name="com.whatsapp"/><package android:name="com.android.chrome"/><package android:name="com.google.android.googlequicksearchbox"/>')
+open(x, "w").write(c)
