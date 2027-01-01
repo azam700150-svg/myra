@@ -647,3 +647,30 @@ badlo("String play(String v) {", r'''String check(ControlService s, String v) th
 
 String play(String v) {''')
 open(p, "w").write(c)
+c = open(p).read()
+badlo("(Chrome ya Google pe search.", "(Chrome ya Google pe search. Sirf cheez ke chhote English keywords likho jaise shoes for men, poora vaakya nahi.")
+badlo("String q = v.toLowerCase().trim();", 'String q = v.toLowerCase().replace("फ्लिपकार्ट", "flipkart").replace("अमेज़न", "amazon").replace("मीशो", "meesho").trim();')
+badlo("on = true; miss = 0;\n  String s", "on = hands(); miss = 0;\n  String s")
+badlo('" ka call aa raha hai. Uthaun ya kaat dun?";', '" ka call aa raha hai." + (on ? " Uthaun ya kaat dun?" : "");')
+badlo("void think(String q) {", r'''static void callState(String s) {
+  MainActivity m = last;
+  if (m == null || s == null) return;
+  if (s.equals("OFFHOOK")) { m.on = false; m.turn++; m.voice.stop(); }
+  if (s.equals("IDLE")) m.web.postDelayed(() -> {
+    if (m.hands() && !m.on) { m.on = true; m.asleep = true; m.miss = 0; m.listen(); }
+  }, 3000);
+}
+
+void think(String q) {''')
+open(p, "w").write(c)
+
+cr = p.replace("MainActivity", "CallReceiver")
+c = open(cr).read()
+badlo('String num = i.getStringExtra("incoming_number");', 'MainActivity.callState(i.getStringExtra("state"));\n    String num = i.getStringExtra("incoming_number");')
+badlo('if (ringing) x.startActivity(new Intent(x, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("caller", who));', r'''if (ringing) {
+        MainActivity m = MainActivity.last;
+        if (m != null) m.announce(new Intent().putExtra("caller", who));
+        else tts = new android.speech.tts.TextToSpeech(x.getApplicationContext(), s -> tts.speak("Boss, " + who + " ka call aa raha hai", 0, null, "c"));
+      }''')
+badlo("static volatile boolean ringing = false;", "static volatile boolean ringing = false;\n  static android.speech.tts.TextToSpeech tts;")
+open(cr, "w").write(c)
