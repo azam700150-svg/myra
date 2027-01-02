@@ -897,3 +897,35 @@ badlo("<queries>", '''<uses-permission android:name="android.permission.USE_EXAC
 <queries>''')
 badlo("</application>", '<service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>')
 open(x, "w").write(c)
+c = open(p).read()
+badlo('putStringSet("alarms", ids)', 'putStringSet("alarms", ids).putString("al" + id, t + "|" + wake + "|" + m.group(3).trim())')
+open(p, "w").write(c)
+
+open(p.replace("MainActivity", "BootReceiver"), "w").write(r'''package com.azam.myra;
+import android.app.*;
+import android.content.*;
+import java.util.*;
+
+public class BootReceiver extends BroadcastReceiver {
+  public void onReceive(Context x, Intent in) {
+    SharedPreferences sp = x.getSharedPreferences("MainActivity", 0);
+    AlarmManager am = (AlarmManager) x.getSystemService("alarm");
+    for (String id : sp.getStringSet("alarms", new HashSet<>())) {
+      try {
+        String[] v = sp.getString("al" + id, "").split("\\|", 3);
+        long t = Long.parseLong(v[0]);
+        if (t <= System.currentTimeMillis()) continue;
+        Intent i = new Intent(x, AlarmService.class).putExtra("wake", v[1].equals("true")).putExtra("text", v[2]);
+        PendingIntent pi = PendingIntent.getForegroundService(x, Integer.parseInt(id), i, 201326592);
+        am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, pi), pi);
+      } catch (Exception e) {}
+    }
+  }
+}
+''')
+
+c = open(x).read()
+badlo("<queries>", '''<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<queries>''')
+badlo("</application>", '<receiver android:name=".BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver></application>')
+open(x, "w").write(c)
